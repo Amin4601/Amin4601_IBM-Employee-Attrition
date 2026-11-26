@@ -1,0 +1,52 @@
+name: Import IBM Employee Attrition Analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destination repository
+        uses: actions/checkout@v4
+
+      - name: Download upstream project
+        run: |
+          set -e
+          mkdir -p /tmp/upstream
+          curl -L --fail --silent --show-error \
+            https://github.com/Aman-rauniyar/IBM-HR-Analytics-Employee-Attrition-Analysis/archive/refs/heads/main.zip \
+            -o /tmp/upstream.zip
+          unzip -q /tmp/upstream.zip -d /tmp/upstream
+          SOURCE_DIR="$(find /tmp/upstream -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$SOURCE_DIR"
+          rsync -a --exclude='.git' --exclude='.github' "$SOURCE_DIR/" ./
+
+      - name: Add source attribution
+        run: |
+          cat >> README.md <<'EOF'
+
+          ---
+
+          ## Source and attribution
+
+          This repository is a mirror of the project originally published by
+          [Aman-rauniyar](https://github.com/Aman-rauniyar/IBM-HR-Analytics-Employee-Attrition-Analysis).
+          The upstream MIT license and its original copyright notice are retained.
+          Please refer to the original repository for upstream history and authorship.
+          EOF
+
+      - name: Commit and push imported files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to import."
+            exit 0
+          fi
+          git commit -m "Import IBM employee attrition analysis project"
+          git push
